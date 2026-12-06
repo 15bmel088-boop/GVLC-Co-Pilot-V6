@@ -1,6 +1,6 @@
-// GVLC Co-Pilot v6.0 Unified Mobile & Desktop PWA — 100% Offline, Zero External CDNs/APIs
+// GVLC Co-Pilot v6.1 Unified Mobile & Desktop PWA — 100% Offline, Zero External CDNs/APIs
 // Features: Query & Script Library, Promotions & NPI Launch (Photo/PDF + DSR Targeting + 50/Day Safe-Send),
-// Point Expiry, e-KYC Priority Filter & Sorter, CCRP/GVLC Meets, SE GVLC Rapid-Enroll & GPS Locator.
+// Point Expiry, e-KYC Priority Filter & Sorter, CCRP/GVLC Meets, Interactive GPS Locator Map & Multi-Segment Filters.
 
 const AppStore = {
   get(key, fallback = null) {
@@ -75,6 +75,8 @@ let locatorLastResults = [];
 let locatorLastMeta = {};
 let locatorSortBy = "distance";
 let locatorVisitFilter = "all";
+let locatorViewMode = "list"; // "list" | "map"
+let locSelectedSegments = new Set();
 let visitHistoryCache = { byKey: new Map(), byMobile: new Map() };
 let selectedRouteStops = new Map();
 const REVISIT_DAYS_THRESHOLD = 90;
@@ -290,12 +292,16 @@ const locFilterBranch = document.getElementById("locFilterBranch");
 const locFilterMemberType = document.getElementById("locFilterMemberType");
 const locDateFrom = document.getElementById("locDateFrom");
 const locDateTo = document.getElementById("locDateTo");
-const locFilterSegment = document.getElementById("locFilterSegment");
+const locSegChips = document.getElementById("locSegChips");
+const locSegCountBadge = document.getElementById("locSegCountBadge");
+const locClearSegsBtn = document.getElementById("locClearSegsBtn");
 const locSearchBtn = document.getElementById("locSearchBtn");
+const locOpenMapBtn = document.getElementById("locOpenMapBtn");
 const locExportBtn = document.getElementById("locExportBtn");
 const locatorErrorBanner = document.getElementById("locatorErrorBanner");
 const locatorControlsBar = document.getElementById("locatorControlsBar");
 const locatorSummaryBox = document.getElementById("locatorSummaryBox");
+const locatorMapContainer = document.getElementById("locatorMapContainer");
 const locatorResultsContainer = document.getElementById("locatorResultsContainer");
 const routeStickyBar = document.getElementById("routeStickyBar");
 const routeStopCountText = document.getElementById("routeStopCountText");
@@ -483,7 +489,7 @@ function applyBrandFooter() {
   if (brandProfile.cityBadge && brandProfile.cityBadge.trim()) {
     parts.push(brandProfile.cityBadge.trim());
   }
-  parts.push("GVLC Co-Pilot v6.0");
+  parts.push("GVLC Co-Pilot v6.1");
   footerBrandText.textContent = parts.join(" • ");
 }
 
@@ -657,7 +663,7 @@ async function shareOrCopyMediaForCard(asset, mobile, message) {
 }
 
 // ==================== PWA SERVICE WORKER & INSTALL PROMPT ====================
-if ("serviceWorker" in navigator) {
+if ("serviceWorker" in navigator && location.protocol !== "chrome-extension:") {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch((err) => {
       console.warn("SW registration skipped:", err);
@@ -677,14 +683,14 @@ pwaInstallBtn.addEventListener("click", async () => {
   const choice = await deferredInstallPrompt.userChoice;
   if (choice && choice.outcome === "accepted") {
     pwaInstallBtn.classList.add("hidden");
-    showToast("Installing GVLC Co-Pilot v6.0...");
+    showToast("Installing GVLC Co-Pilot v6.1...");
   }
   deferredInstallPrompt = null;
 });
 
 window.addEventListener("appinstalled", () => {
   pwaInstallBtn.classList.add("hidden");
-  showToast("GVLC Co-Pilot v6.0 installed!");
+  showToast("GVLC Co-Pilot v6.1 installed!");
 });
 
 // ==================== 7-LANGUAGE SWITCHER ====================
@@ -714,7 +720,6 @@ function setReplyLanguage(lang, save = true) {
   if (pointExpiryItems.length) renderExpiryQueue(expirySearchInput.value);
   if (ekycAllMembers.length || ekycQuickList) renderEkycQueue(ekycSearchInput.value);
   if (typeof EngagementModule !== "undefined") EngagementModule.onLanguageChanged();
-  if (typeof RapidEnrollModule !== "undefined") RapidEnrollModule.render();
 }
 
 replyLangSelect.addEventListener("change", () => {
@@ -846,7 +851,6 @@ async function initUI() {
   await refreshPromoNpiDsrOptions();
   await EngagementModule.init();
   EngagementModule.refreshCityDropdown(locatorRecords);
-  await RapidEnrollModule.init();
 }
 
 function mountSharedQuickAddBars() {
@@ -1034,7 +1038,7 @@ resetDailyCounterBtn.addEventListener("click", () => {
 
 document.querySelectorAll(".nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
-    if (typeof RapidEnrollModule !== "undefined") RapidEnrollModule.toggleSplitMode(false);
+    if (typeof GVLCMapView !== "undefined") GVLCMapView.exitFullScreenIfOpen();
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
     document.querySelectorAll(".tab-content").forEach((c) => c.classList.add("hidden"));
     btn.classList.add("active");
@@ -2838,13 +2842,73 @@ function populateSelectWithList(selectEl, allLabel, items) {
   });
 }
 
+function updateLocSegBadgeUI() {
+  if (!locSegCountBadge || !locClearSegsBtn) return;
+  const cnt = locSelectedSegments.size;
+  locSegCountBadge.textContent = cnt > 0 ? `${cnt} Selected` : "All";
+  locClearSegsBtn.classList.toggle("hidden", cnt === 0);
+}
+
+if (locClearSegsBtn) {
+  locClearSegsBtn.addEventListener("click", () => {
+    locSelectedSegments.clear();
+    if (locSegChips) {
+      locSegChips.querySelectorAll(".chip-toggle").forEach((b) => b.classList.remove("active"));
+    }
+    updateLocSegBadgeUI();
+    if (locatorLastResults.length) runLocatorSearch(false);
+  });
+}
+
 function populateLocatorFilters(records) {
   const opts = GVLCLocator.getFilterOptions(records);
   populateSelectWithList(locFilterBranch, "All Branches", opts.branches);
   populateSelectWithList(locFilterMemberType, "All Tiers", opts.memberTypes);
-  populateSelectWithList(locFilterSegment, "All Segments", opts.segments);
+
+  // Render Multi-Select Product Segment Chips
+  const validSegs = new Set(opts.segments);
+  for (const s of Array.from(locSelectedSegments)) {
+    if (!validSegs.has(s)) locSelectedSegments.delete(s);
+  }
+  locSegChips.innerHTML = "";
+  if (!opts.segments.length) {
+    locSegChips.innerHTML = `<span class="muted-note" style="margin:0;">No Product Segment column detected in uploaded report.</span>`;
+  } else {
+    opts.segments.forEach((seg) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip-toggle" + (locSelectedSegments.has(seg) ? " active" : "");
+      btn.textContent = seg;
+      btn.addEventListener("click", () => {
+        if (locSelectedSegments.has(seg)) locSelectedSegments.delete(seg);
+        else locSelectedSegments.add(seg);
+        btn.classList.toggle("active", locSelectedSegments.has(seg));
+        updateLocSegBadgeUI();
+      });
+      locSegChips.appendChild(btn);
+    });
+  }
+  updateLocSegBadgeUI();
   locatorFiltersWrap.classList.remove("hidden");
 }
+
+function setLocatorViewMode(mode, resetMapView = false) {
+  locatorViewMode = mode === "map" ? "map" : "list";
+  document.querySelectorAll(".loc-view-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.view === locatorViewMode);
+  });
+  locatorMapContainer.classList.toggle("hidden", locatorViewMode !== "map");
+  locatorResultsContainer.classList.toggle("hidden", locatorViewMode === "map");
+  if (locatorViewMode === "map" && locatorLastResults.length) {
+    renderLocatorResults(locatorLastResults, { resetMapView });
+  }
+}
+
+document.querySelectorAll(".loc-view-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    setLocatorViewMode(btn.dataset.view, btn.dataset.view === "map");
+  });
+});
 
 locRadiusSelect.addEventListener("change", () => {
   locCustomRadiusWrap.classList.toggle("hidden", locRadiusSelect.value !== "custom");
@@ -2878,30 +2942,30 @@ locatorFileInput.addEventListener("change", async (e) => {
   }
 });
 
-locSearchBtn.addEventListener("click", async () => {
+async function runLocatorSearch(openMapAfter = false) {
   locatorErrorBanner.classList.add("hidden");
   if (!locatorRecords.length) {
     locatorErrorBanner.textContent = "Please upload your GVLC Sales Report (.xlsx / .csv) first.";
     locatorErrorBanner.classList.remove("hidden");
-    return;
+    return false;
   }
   const lat = Number(locLatInput.value.trim());
   const lng = Number(locLngInput.value.trim());
   if (!locLatInput.value.trim() || !Number.isFinite(lat) || lat < -90 || lat > 90) {
     locatorErrorBanner.textContent = "Enter a valid Latitude (or tap 🛰️ Use My Phone GPS).";
     locatorErrorBanner.classList.remove("hidden");
-    return;
+    return false;
   }
   if (!locLngInput.value.trim() || !Number.isFinite(lng) || lng < -180 || lng > 180) {
     locatorErrorBanner.textContent = "Enter a valid Longitude (or tap 🛰️ Use My Phone GPS).";
     locatorErrorBanner.classList.remove("hidden");
-    return;
+    return false;
   }
   const radiusKm = locRadiusSelect.value === "custom" ? Number(locCustomRadiusInput.value) : Number(locRadiusSelect.value);
   if (!Number.isFinite(radiusKm) || radiusKm <= 0) {
     locatorErrorBanner.textContent = "Enter a valid search radius in KM.";
     locatorErrorBanner.classList.remove("hidden");
-    return;
+    return false;
   }
 
   const fromDateMs = locDateFrom.value ? XLSXParser.parseDateMs(locDateFrom.value) : null;
@@ -2909,7 +2973,7 @@ locSearchBtn.addEventListener("click", async () => {
   const filters = {
     branch: locFilterBranch.value,
     memberType: locFilterMemberType.value,
-    segment: locFilterSegment.value,
+    segments: Array.from(locSelectedSegments),
     fromDateMs,
     toDateMs
   };
@@ -2925,15 +2989,69 @@ locSearchBtn.addEventListener("click", async () => {
   locExportBtn.disabled = out.results.length === 0;
   locatorControlsBar.classList.toggle("hidden", out.results.length === 0);
   locatorSummaryBox.classList.remove("hidden");
-  renderLocatorResults(out.results);
-  showToast(`Found ${out.results.length} nearby member(s)!`);
-});
 
-function renderLocatorResults(results) {
+  if (openMapAfter && out.results.length > 0) {
+    locatorViewMode = "map";
+    document.querySelectorAll(".loc-view-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.view === "map");
+    });
+    locatorMapContainer.classList.remove("hidden");
+    locatorResultsContainer.classList.add("hidden");
+  } else if (out.results.length === 0) {
+    locatorMapContainer.classList.add("hidden");
+    locatorResultsContainer.classList.remove("hidden");
+  }
+
+  renderLocatorResults(out.results, { resetMapView: true });
+  showToast(`Found ${out.results.length} nearby member(s)!`);
+  return true;
+}
+
+locSearchBtn.addEventListener("click", () => runLocatorSearch(false));
+locOpenMapBtn.addEventListener("click", () => runLocatorSearch(true));
+
+async function toggleLocatorMemberMet(m) {
+  const v = getVisitInfoForMember(m);
+  const visitKey = MasterDB.makeVisitKey(m.membershipId, m.mobile);
+  if (!v.isMet) {
+    await MasterDB.saveVisit({ gvlcId: m.membershipId, mobile: m.mobile, name: m.carpenterName });
+    showToast(`Marked ${m.carpenterName || "Member"} as Met!`);
+  } else {
+    if (v.record && v.record.id) await MasterDB.deleteVisit(v.record.id);
+    else if (visitKey) await MasterDB.deleteVisit(visitKey);
+    showToast("Visit mark removed.");
+  }
+  visitHistoryCache = await MasterDB.getAllVisitsMap();
+  renderLocatorResults(locatorLastResults, { resetMapView: false });
+}
+
+function toggleLocatorMemberRoute(m) {
+  const visitKey = MasterDB.makeVisitKey(m.membershipId, m.mobile);
+  if (selectedRouteStops.has(visitKey)) {
+    selectedRouteStops.delete(visitKey);
+    showToast("Removed from route.");
+  } else {
+    if (selectedRouteStops.size >= MAX_ROUTE_STOPS) {
+      showToast(`Max ${MAX_ROUTE_STOPS} stops allowed in Google Maps route.`);
+      return;
+    }
+    selectedRouteStops.set(visitKey, {
+      key: visitKey, name: m.carpenterName || m.membershipId,
+      lat: m.latestLat, lng: m.latestLng, distKm: m.latestDistanceKm
+    });
+    showToast(`Added ${m.carpenterName || "Member"} to route!`);
+  }
+  updateRouteStickyBar();
+  renderLocatorResults(locatorLastResults, { resetMapView: false });
+}
+
+function renderLocatorResults(results, opts = {}) {
   locatorResultsContainer.innerHTML = "";
   if (!results.length) {
     locatorSummaryBox.textContent = `📍 Found 0 unique members within ${locatorLastMeta.radiusKm || "-"} km.`;
-    locatorResultsContainer.innerHTML = `<div class="muted-note" style="text-align:center; padding:14px;">No unique GVLC members found within this radius.</div>`;
+    locatorMapContainer.classList.add("hidden");
+    locatorResultsContainer.classList.remove("hidden");
+    locatorResultsContainer.innerHTML = `<div class="muted-note" style="text-align:center; padding:14px;">No unique GVLC members found for this radius &amp; segment filter.</div>`;
     return;
   }
 
@@ -2953,7 +3071,8 @@ function renderLocatorResults(results) {
 
   const pendingCount = enriched.length - metCount;
   const sortLabel = locatorSortBy === "value" ? "Scanned Value ↓" : "Distance ↑";
-  locatorSummaryBox.textContent = `📍 ${enriched.length} Found • ✅ ${metCount} Met • ⏳ ${pendingCount} Pending${revisitCount ? ` • 🔔 ${revisitCount} Due Revisit` : ""} (${sortLabel})`;
+  const segLabel = locSelectedSegments.size ? ` • ${locSelectedSegments.size} Seg(s)` : "";
+  locatorSummaryBox.textContent = `📍 ${enriched.length} Found • ✅ ${metCount} Met • ⏳ ${pendingCount} Pending${revisitCount ? ` • 🔔 ${revisitCount} Due Revisit` : ""}${segLabel} (${sortLabel})`;
 
   const visible = enriched.filter((m) => {
     if (locatorVisitFilter === "not_met") return !m._visit.isMet;
@@ -2967,6 +3086,30 @@ function renderLocatorResults(results) {
   } else {
     visible.sort((a, b) => (a.latestDistanceKm - b.latestDistanceKm) || (b.totalSellingPrice - a.totalSellingPrice));
   }
+
+  // Lazy-update Map View ONLY when active
+  if (locatorViewMode === "map" && typeof GVLCMapView !== "undefined") {
+    locatorMapContainer.classList.remove("hidden");
+    locatorResultsContainer.classList.add("hidden");
+    GVLCMapView.updateData({
+      containerId: "locatorMapContainer",
+      originLat: locatorLastMeta.lat,
+      originLng: locatorLastMeta.lng,
+      radiusKm: locatorLastMeta.radiusKm,
+      visibleMembers: visible,
+      resetView: Boolean(opts.resetMapView),
+      hooks: {
+        isInRoute: (vk) => selectedRouteStops.has(vk),
+        onToggleMet: toggleLocatorMemberMet,
+        onToggleRoute: toggleLocatorMemberRoute,
+        onSwitchToList: () => setLocatorViewMode("list", false)
+      }
+    });
+    return;
+  }
+
+  locatorMapContainer.classList.add("hidden");
+  locatorResultsContainer.classList.remove("hidden");
 
   if (!visible.length) {
     locatorResultsContainer.innerHTML = `<div class="muted-note" style="text-align:center; padding:14px;">No members match the selected visit filter.</div>`;
@@ -3066,18 +3209,7 @@ function renderLocatorResults(results) {
       </div>
     `;
 
-    card.querySelector(".loc-met-chk").addEventListener("change", async (e) => {
-      if (e.target.checked) {
-        await MasterDB.saveVisit({ gvlcId: m.membershipId, mobile: m.mobile, name: m.carpenterName });
-        showToast(`Marked ${m.carpenterName || "Member"} as Met!`);
-      } else {
-        if (v.record && v.record.id) await MasterDB.deleteVisit(v.record.id);
-        else if (visitKey) await MasterDB.deleteVisit(visitKey);
-        showToast("Visit mark removed.");
-      }
-      visitHistoryCache = await MasterDB.getAllVisitsMap();
-      renderLocatorResults(locatorLastResults);
-    });
+    card.querySelector(".loc-met-chk").addEventListener("change", () => toggleLocatorMemberMet(m));
 
     const revBtn = card.querySelector(".loc-revisit-today-btn");
     if (revBtn) {
@@ -3091,22 +3223,7 @@ function renderLocatorResults(results) {
 
     const routeChk = card.querySelector(".loc-route-chk");
     if (routeChk) {
-      routeChk.addEventListener("change", (e) => {
-        if (e.target.checked) {
-          if (selectedRouteStops.size >= MAX_ROUTE_STOPS) {
-            e.target.checked = false;
-            showToast(`Max ${MAX_ROUTE_STOPS} stops allowed in Google Maps route.`);
-            return;
-          }
-          selectedRouteStops.set(visitKey, {
-            key: visitKey, name: m.carpenterName || m.membershipId,
-            lat: m.latestLat, lng: m.latestLng, distKm: m.latestDistanceKm
-          });
-        } else {
-          selectedRouteStops.delete(visitKey);
-        }
-        updateRouteStickyBar();
-      });
+      routeChk.addEventListener("change", () => toggleLocatorMemberRoute(m));
     }
 
     card.querySelector(".loc-wa-btn").addEventListener("click", () => {
@@ -3131,7 +3248,7 @@ function renderLocatorResults(results) {
     note.className = "muted-note";
     note.style.textAlign = "center";
     note.style.padding = "8px";
-    note.textContent = `Showing top ${displayCap} members. Tap "📥 Export Excel" to download all ${visible.length.toLocaleString("en-IN")} members.`;
+    note.textContent = `Showing top ${displayCap} members. Tap "📥 Excel" to download all ${visible.length.toLocaleString("en-IN")} members.`;
     frag.appendChild(note);
   }
   locatorResultsContainer.appendChild(frag);

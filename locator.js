@@ -1,4 +1,4 @@
-// Offline GPS-Based Carpenter & Contractor Locator + GVLC Meet Ranking Engine (v5.0)
+// Offline GPS-Based Carpenter & Contractor Locator + GVLC Meet Ranking Engine (v6.1)
 // 100% Local JavaScript — ZERO Google Maps APIs, ZERO external APIs.
 // Features: Haversine distance, strict Membership ID deduplication, Tier column mapping,
 // City offline median centroid calculation, Kitchen+Furniture Fittings value tracking,
@@ -336,6 +336,12 @@ const GVLCLocator = (() => {
     const filterBranch = (filters.branch || "").trim().toLowerCase();
     const filterMemberType = (filters.memberType || "").trim().toLowerCase();
     const filterSeg = (filters.segment || "").trim().toLowerCase();
+    const filterSegsSet = new Set(
+      Array.isArray(filters.segments)
+        ? filters.segments.map((s) => String(s || "").trim().toLowerCase()).filter(Boolean)
+        : []
+    );
+    if (filterSeg) filterSegsSet.add(filterSeg);
 
     const matched = [];
     for (const g of groups.values()) {
@@ -343,7 +349,7 @@ const GVLCLocator = (() => {
       const finalMemberType = g.memberType || "NA";
       if (filterBranch && g.branchName.toLowerCase() !== filterBranch) continue;
       if (filterMemberType && finalMemberType.toLowerCase() !== filterMemberType) continue;
-      if (filterSeg && !Array.from(g.segmentsSet).some((s) => s.toLowerCase() === filterSeg)) continue;
+      if (filterSegsSet.size > 0 && !Array.from(g.segmentsSet).some((s) => filterSegsSet.has(s.trim().toLowerCase()))) continue;
 
       const activeSites = computeActiveSites(g.gpsScans, originLat, originLng);
       const latestSite = activeSites[0] || {

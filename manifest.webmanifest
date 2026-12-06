@@ -1,7 +1,7 @@
 {
-  "name": "GVLC Co-Pilot v6.0",
+  "name": "GVLC Co-Pilot v6.1",
   "short_name": "GVLC Co-Pilot",
-  "description": "Unified Mobile & Desktop Offline Suite for Godrej Vishesh Labh Club: Query & Scripts, Promotions & NPI Launch (Photo/PDF + DSR Targeting + 50/Day Safe-Send Guard), Point Expiry, e-KYC Priority, CCRP/GVLC Meets, SE GVLC Rapid-Enroll & GPS Locator.",
+  "description": "Unified Mobile & Web Offline Suite for Godrej Vishesh Labh Club: Query & Scripts, Promotions & NPI Launch (Photo/PDF + DSR Targeting + 50/Day Safe-Send), Point Expiry, e-KYC Priority, CCRP/GVLC Meets & Interactive GPS Locator Map.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

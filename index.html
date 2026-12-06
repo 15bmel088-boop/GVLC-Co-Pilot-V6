@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
-  <title>GVLC Co-Pilot v6.0 (Mobile &amp; Web)</title>
+  <title>GVLC Co-Pilot v6.1 (Mobile &amp; Web)</title>
   <meta name="theme-color" content="#810055" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -13,12 +13,6 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- SPLIT-SCREEN EXIT BAR (Visible only in Rapid-Enroll Split-Screen Compact Mode) -->
-  <div id="splitModeExitBar" class="split-exit-bar hidden">
-    <span>📱 Split-Screen Mode Active (SE GVLC)</span>
-    <button type="button" id="splitModeExitBtn" class="btn btn-secondary btn-xs">↙ Exit Split Mode</button>
-  </div>
-
   <div class="app-shell">
     <!-- HEADER -->
     <header class="app-header">
@@ -26,7 +20,7 @@
         <img src="./icons/icon-192.png" class="brand-logo" alt="Godrej Vishesh Labh Club" />
         <div>
           <h1>GVLC Co-Pilot</h1>
-          <p id="headerSubtitle">Unified Mobile &amp; Web • v6.0</p>
+          <p id="headerSubtitle">Unified Mobile &amp; Web • v6.1</p>
         </div>
       </div>
       <div class="header-btns">
@@ -114,7 +108,7 @@
         <button id="saveSettingsBtn" class="btn btn-primary">💾 Save Settings</button>
         <button id="resetDailyCounterBtn" class="btn btn-secondary">↺ Reset Today's Count</button>
       </div>
-      <small class="muted-note" id="offlineBadge">✅ v6.0 100% Offline Suite — Zero External CDNs, Zero Paid/AI APIs, Local IndexedDB Storage.</small>
+      <small class="muted-note" id="offlineBadge">✅ v6.1 100% Offline Suite — Zero External CDNs, Zero Paid/AI APIs, Local IndexedDB Storage.</small>
     </section>
 
     <div class="workspace-body">
@@ -834,68 +828,6 @@
         </section>
       </main>
 
-      <!-- ================= TAB 6: SE GVLC RAPID-ENROLL (NEW IN V6.0) ================= -->
-      <main id="tab-enroll" class="tab-content hidden">
-        <section class="card enroll-setup-card">
-          <div class="reply-header" style="margin-bottom:6px;">
-            <span class="small-label" style="margin:0;">⚡ SE GVLC Rapid-Enroll (Zero-Permission)</span>
-            <button type="button" id="enrollSplitToggleBtn" class="btn btn-plum-soft btn-xs">📱 Split-Screen Mode</button>
-          </div>
-
-          <div class="map-grid" style="margin-bottom:8px;">
-            <label>Default Branch <input type="text" id="enrollDefBranch" value="Ahmedabad" /></label>
-            <label>Default Language
-              <select id="enrollDefLang">
-                <option value="English" selected>English</option>
-                <option value="Hindi">Hindi</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="input-actions" style="margin-top:0;">
-            <label for="enrollFileInput" class="btn btn-primary btn-sm" style="flex:1.2;">📁 Upload Excel / CSV</label>
-            <input type="file" id="enrollFileInput" accept=".xlsx,.csv" class="hidden" />
-            <button type="button" id="enrollToggleSingleBtn" class="btn btn-secondary btn-sm" style="flex:0.8;">➕ Single Add</button>
-          </div>
-
-          <div id="enrollSingleAddBox" class="editor-box hidden">
-            <div class="map-grid">
-              <label>Mobile (10d) * <input type="tel" id="enrSingleMob" placeholder="9876543210" /></label>
-              <label>Name * <input type="text" id="enrSingleName" placeholder="Carpenter Name" /></label>
-              <label style="grid-column:span 2;">Address <input type="text" id="enrSingleAddr" placeholder="Current Address" /></label>
-              <label>PIN (6d) <input type="tel" id="enrSinglePin" placeholder="380015" /></label>
-              <label>State <input type="text" id="enrSingleState" placeholder="Gujarat" /></label>
-              <label>District <input type="text" id="enrSingleDist" placeholder="Ahmedabad" /></label>
-              <label>City <input type="text" id="enrSingleCity" placeholder="Ahmedabad" /></label>
-            </div>
-            <button type="button" id="enrollAddSingleSaveBtn" class="btn btn-primary btn-full">✅ Add to Rapid-Enroll Queue</button>
-          </div>
-
-          <div class="input-actions" style="margin-top:8px; margin-bottom:0; flex-wrap:wrap;">
-            <button type="button" id="enrollBlackPhotoBtn" class="btn btn-secondary btn-xs" style="flex:1;">⬛ Blank Black Photo</button>
-            <button type="button" id="enrollExportCleanBtn" class="btn btn-secondary btn-xs" style="flex:1;" disabled>🧹 Export Clean CSV</button>
-            <button type="button" id="enrollExportReportBtn" class="btn btn-whatsapp btn-xs" style="flex:1;" disabled>📥 Report CSV</button>
-            <button type="button" id="enrollClearListBtn" class="btn btn-danger btn-xs" style="flex:0.7;" disabled>🗑️ Clear</button>
-          </div>
-          <small class="muted-note">Auto-checks Master DSR duplicates before you type, generates random DOB (20–55 yrs), and keeps 1-tap copy pills ready for Android Split-Screen.</small>
-        </section>
-
-        <div id="enrollTallyBar" class="tally-bar hidden"></div>
-        <div id="enrollActiveCardWrap"></div>
-
-        <div class="enroll-queue-section">
-          <div class="quick-pills" style="margin-bottom:8px;">
-            <button type="button" class="pill-btn enroll-filter-btn active" data-filter="pending">Pending</button>
-            <button type="button" class="pill-btn enroll-filter-btn" data-filter="all">All</button>
-            <button type="button" class="pill-btn enroll-filter-btn" data-filter="enrolled">Enrolled</button>
-            <button type="button" class="pill-btn enroll-filter-btn" data-filter="dup_se">SE Duplicate</button>
-            <button type="button" class="pill-btn enroll-filter-btn" data-filter="already_master">In Master DSR</button>
-            <button type="button" class="pill-btn enroll-filter-btn" data-filter="skipped">Skipped</button>
-          </div>
-          <div id="enrollQueueList" class="queue-list"></div>
-        </div>
-      </main>
-
       <!-- ================= TAB 7: OFFLINE GPS CONTRACTOR LOCATOR ================= -->
       <main id="tab-locator" class="tab-content hidden">
         <section class="card">
@@ -950,19 +882,30 @@
               <label>Tier / Type <select id="locFilterMemberType"><option value="">All Tiers</option></select></label>
               <label>Scan Date From <input type="date" id="locDateFrom" class="date-input" /></label>
               <label>Scan Date To <input type="date" id="locDateTo" class="date-input" /></label>
-              <label style="grid-column: span 2;">Segment <select id="locFilterSegment"><option value="">All Segments</option></select></label>
+              <div style="grid-column: span 2; margin-top:2px;">
+                <div class="reply-header" style="margin-bottom:4px;">
+                  <span class="small-label" style="margin:0;">Product Segments (Multi-Select) <span id="locSegCountBadge" class="qa-badge" style="margin-left:4px;">All</span></span>
+                  <button type="button" id="locClearSegsBtn" class="btn btn-secondary btn-xs hidden">✕ Clear</button>
+                </div>
+                <div id="locSegChips" class="chip-wrap"></div>
+              </div>
             </div>
           </div>
 
-          <div class="input-actions" style="margin-top:10px; margin-bottom:0;">
-            <button id="locSearchBtn" class="btn btn-primary">🔍 Search Nearby</button>
-            <button id="locExportBtn" class="btn btn-whatsapp" disabled>📥 Export Excel</button>
+          <div class="input-actions" style="margin-top:10px; margin-bottom:0; flex-wrap:wrap;">
+            <button id="locSearchBtn" class="btn btn-primary" style="flex:1.15;">🔍 Search Nearby</button>
+            <button id="locOpenMapBtn" class="btn btn-plum-soft" style="flex:1.15;">🗺️ Show Map View</button>
+            <button id="locExportBtn" class="btn btn-whatsapp" style="flex:0.9;" disabled>📥 Excel</button>
           </div>
           <div id="locatorErrorBanner" class="error-banner hidden"></div>
         </section>
 
-        <!-- SORT & VISIT FILTER BAR -->
+        <!-- VIEW SWITCHER, SORT & VISIT FILTER BAR -->
         <section id="locatorControlsBar" class="card hidden" style="padding:10px 12px;">
+          <div class="mode-switch-row" style="margin-bottom:8px;">
+            <button type="button" class="pill-btn loc-view-btn active" data-view="list">📋 List View (Offline)</button>
+            <button type="button" class="pill-btn loc-view-btn" data-view="map">🗺️ Map View (Live)</button>
+          </div>
           <div class="reply-header" style="margin-bottom:7px;">
             <span class="small-label" style="margin:0;">Sort By:</span>
             <div style="display:flex; gap:6px;">
@@ -979,6 +922,7 @@
         </section>
 
         <div id="locatorSummaryBox" class="master-status hidden" style="margin-bottom:8px;"></div>
+        <div id="locatorMapContainer" class="hidden"></div>
         <div id="locatorResultsContainer" class="queue-list"></div>
       </main>
     </div>
@@ -1013,16 +957,15 @@
     </div>
 
     <!-- BRAND SIGNATURE STRIP -->
-    <div class="brand-credit" id="footerBrandText">Crafted by Akshay Shringi • Designed in Ahmedabad • GVLC Co-Pilot v6.0</div>
+    <div class="brand-credit" id="footerBrandText">Crafted by Akshay Shringi • Designed in Ahmedabad • GVLC Co-Pilot v6.1</div>
 
-    <!-- UNIFIED 7-TAB NAVIGATION (Bottom Bar on Mobile, Left Sidebar on Desktop >=900px) -->
+    <!-- UNIFIED 6-TAB NAVIGATION (Bottom Bar on Mobile, Left Sidebar on Desktop >=900px) -->
     <nav class="bottom-nav">
       <button class="nav-btn active" data-tab="query"><span class="tab-ico">🖼️</span><span>Query</span></button>
       <button class="nav-btn" data-tab="promo"><span class="tab-ico">🔥</span><span>Promo</span></button>
       <button class="nav-btn" data-tab="expiry"><span class="tab-ico">⏳</span><span>Expiry</span></button>
       <button class="nav-btn" data-tab="ekyc"><span class="tab-ico">🪪</span><span>eKYC</span></button>
       <button class="nav-btn" data-tab="engagement"><span class="tab-ico">🤝</span><span>Meets</span></button>
-      <button class="nav-btn" data-tab="enroll"><span class="tab-ico">⚡</span><span>Enroll</span></button>
       <button class="nav-btn" data-tab="locator"><span class="tab-ico">📍</span><span>Locator</span></button>
     </nav>
   </div>
@@ -1035,7 +978,7 @@
   <script src="./locator.js"></script>
   <script src="./quick-add.js"></script>
   <script src="./engagement.js"></script>
-  <script src="./rapid-enroll.js"></script>
+  <script src="./map-view.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

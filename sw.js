@@ -1,4 +1,4 @@
-const CACHE_NAME = "gvlc-copilot-v6-0";
+const CACHE_NAME = "gvlc-copilot-v6-1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,9 +7,9 @@ const ASSETS = [
   "./db.js",
   "./scripts.js",
   "./locator.js",
+  "./map-view.js",
   "./quick-add.js",
   "./engagement.js",
-  "./rapid-enroll.js",
   "./app.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
@@ -34,6 +34,11 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const reqUrl = event.request.url;
+  // Pass external map tiles directly to the network so browser HTTP cache honors tile server headers
+  if (reqUrl.includes("tile.openstreetmap.org") || reqUrl.includes("basemaps.cartocdn.com")) {
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
