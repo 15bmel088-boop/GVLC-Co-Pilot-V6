@@ -1,0 +1,25 @@
+{
+  "name": "GVLC Co-Pilot v7.0",
+  "short_name": "GVLC Co-Pilot",
+  "description": "Unified Mobile & Web Offline Suite for Godrej Vishesh Labh Club: Query & Scripts, Promotions & NPI Launch (Photo/PDF + DSR Targeting + 50/Day Safe-Send), Point Expiry, e-KYC Priority, CCRP/GVLC Meets & Interactive GPS Locator Map.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#810055",
+  "theme_color": "#810055",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
